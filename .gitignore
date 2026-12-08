@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+/README.local.md
+**/.pbi/cache.abf
+**/.pbi/localSettings.json
