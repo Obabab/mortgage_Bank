@@ -49,4 +49,9 @@ psql -X -d mortgage_russia -f analysis.sql
 
 ### Power BI
 
-Откройте [MortgageRussia.pbip](MortgageRussia.pbip) в Power BI Desktop. В **Преобразовать данные → Управление параметрами** укажите полный путь к папке `data` в параметре `MortgageDataFolder`, затем примените изменения и обновите модель. Для просмотра отчёта достаточно выгрузок, которые уже включены в проект.
+[MortgageRussia.pbip](MortgageRussia.pbip) в Power BI Desktop. [MortgageRussia.pdf]
+(https://github.com/user-attachments/files/36060521/MortgageRussia.pdf)
+
+
+
+
