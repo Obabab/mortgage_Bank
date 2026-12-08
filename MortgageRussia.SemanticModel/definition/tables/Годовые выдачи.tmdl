@@ -1,0 +1,220 @@
+table 'Годовые выдачи'
+	lineageTag: 579bf454-82d7-43c2-a020-18e096b96a43
+
+	measure 'Ключ выбранного периода' = SELECTEDVALUE('Периоды выдач'[Ключ], -1)
+		isHidden
+		lineageTag: 805c028c-7a49-406a-87a7-0e9cfe1667a5
+
+	measure 'Год годового сравнения' =
+			VAR PeriodKey = [Ключ выбранного периода]
+			RETURN
+			    SWITCH(
+			        PeriodKey,
+			        -2, BLANK(),
+			        -1, MAXX(FILTER(ALL('Периоды выдач'), 'Периоды выдач'[Ключ] > 0), 'Периоды выдач'[Ключ]),
+			        PeriodKey
+			    )
+		isHidden
+		lineageTag: 8047debc-1b3b-4168-a2b6-4911e09f17ea
+
+	measure 'Выбранные годы' =
+			VAR SelectedYear = [Год годового сравнения]
+			VAR AllData = ALL('Годовые выдачи')
+			RETURN
+			    IF(
+			        ISBLANK(SelectedYear),
+			        FORMAT(MINX(AllData, 'Годовые выдачи'[Год]), "0") & "–" & FORMAT(MAXX(AllData, 'Годовые выдачи'[Год]), "0"),
+			        FORMAT(SelectedYear, "0") & " к " & FORMAT(SelectedYear - 1, "0")
+			    )
+		lineageTag: 48742c9b-5947-4d48-82c3-5b90bc6e654f
+
+	measure 'Показать год в таблице' =
+			VAR RowYear = SELECTEDVALUE('Годовые выдачи'[Год])
+			VAR SelectedYear = [Год годового сравнения]
+			RETURN IF(NOT ISBLANK(RowYear) && (ISBLANK(SelectedYear) || RowYear = SelectedYear || RowYear = SelectedYear - 1), 1)
+		isHidden
+		lineageTag: d266359e-d7cd-4152-8990-7f4ae7dd7ca3
+
+	measure 'Месяцев в таблице' = IF([Показать год в таблице] = 1, MAX('Годовые выдачи'[Месяцев]))
+		formatString: 0
+		lineageTag: f6a9293a-cc33-4c28-8428-dbbb434e0568
+
+	measure 'Кредитов, шт.' = IF([Показать год в таблице] = 1, SUM('Годовые выдачи'[Число кредитов]))
+		formatString: #,0
+		lineageTag: 989014f3-d839-4585-a91f-d5f13cc483b1
+
+	measure 'Средний кредит за год, млн ₽' = IF([Показать год в таблице] = 1, DIVIDE(SUM('Годовые выдачи'[Объём, млн]), SUM('Годовые выдачи'[Число кредитов])))
+		formatString: 0.00
+		lineageTag: fec740bf-449a-4b31-8522-dc74972a85b6
+
+	measure 'Выдачи, млрд ₽' = IF([Показать год в таблице] = 1, DIVIDE(SUM('Годовые выдачи'[Объём, млн]), 1000))
+		formatString: #,0.0
+		lineageTag: 29619c6e-e44b-480b-a751-f7ba264e6882
+
+	measure 'Объём сравнения, млрд ₽' =
+			VAR SelectedYear = [Год годового сравнения]
+			VAR TotalVolume = SUM('Годовые выдачи'[Объём, млн])
+			RETURN
+			    IF(
+			        ISBLANK(SelectedYear),
+			        DIVIDE(TotalVolume, 1000),
+			        CALCULATE(DIVIDE(SUM('Годовые выдачи'[Объём, млн]), 1000), REMOVEFILTERS('Годовые выдачи'), 'Годовые выдачи'[Год] = SelectedYear)
+			    )
+		formatString: #,0.0
+		lineageTag: 0db97855-28a2-4794-bb0b-dab6663f30cd
+
+	measure 'Изменение или охват' =
+			VAR SelectedYear = [Год годового сравнения]
+			VAR PriorYear = SelectedYear - 1
+			VAR TargetVolume = [Объём сравнения, млрд ₽]
+			VAR PriorVolume = CALCULATE(DIVIDE(SUM('Годовые выдачи'[Объём, млн]), 1000), REMOVEFILTERS('Годовые выдачи'), 'Годовые выдачи'[Год] = PriorYear)
+			VAR ChangeInVolume = TargetVolume - PriorVolume
+			VAR ChangePercent = DIVIDE(ChangeInVolume, PriorVolume)
+			RETURN
+			    IF(
+			        ISBLANK(SelectedYear),
+			        FORMAT(SUM('Годовые выдачи'[Месяцев]), "0") & " мес.",
+			        FORMAT(ChangeInVolume, "+#,0.0;-#,0.0;0.0", "ru-RU") & " млрд ₽ (" & FORMAT(ChangePercent, "+0.0%;-0.0%;0.0%", "ru-RU") & ")"
+			    )
+		lineageTag: 9d0d141f-a2ad-4b9e-a546-cd891fcc0518
+
+	measure 'Год с сопоставимой базой' =
+			VAR YearOnAxis = SELECTEDVALUE('Годовые выдачи'[Год])
+			VAR BaseYear = YearOnAxis - 1
+			VAR SelectedYear = [Год годового сравнения]
+			VAR PriorMonths = CALCULATE(MAX('Годовые выдачи'[Месяцев]), REMOVEFILTERS('Годовые выдачи'), 'Годовые выдачи'[Год] = BaseYear)
+			RETURN
+			    IF(
+			        NOT ISBLANK(YearOnAxis) && MAX('Годовые выдачи'[Месяцев]) = 12 && PriorMonths = 12
+			            && (ISBLANK(SelectedYear) || SelectedYear = YearOnAxis),
+			        YearOnAxis
+			    )
+		isHidden
+		lineageTag: a899c50c-9582-4c66-b3dc-73d543f5c4b8
+
+	measure 'Кредитов в базовом году' =
+			VAR YearOnAxis = [Год с сопоставимой базой]
+			VAR BaseYear = YearOnAxis - 1
+			RETURN IF(NOT ISBLANK(YearOnAxis), CALCULATE(SUM('Годовые выдачи'[Число кредитов]), REMOVEFILTERS('Годовые выдачи'), 'Годовые выдачи'[Год] = BaseYear))
+		isHidden
+		lineageTag: 637b6767-f0a4-421e-ad93-f66c09ce7999
+
+	measure 'Средний кредит в базовом году' =
+			VAR YearOnAxis = [Год с сопоставимой базой]
+			VAR BaseYear = YearOnAxis - 1
+			RETURN IF(NOT ISBLANK(YearOnAxis), CALCULATE(MAX('Годовые выдачи'[Средний кредит, руб]), REMOVEFILTERS('Годовые выдачи'), 'Годовые выдачи'[Год] = BaseYear))
+		isHidden
+		lineageTag: fa9c7d38-bc1d-4735-b4e3-e88a87bf0c7f
+
+	measure 'Вклад числа кредитов' =
+			VAR PriorLoans = [Кредитов в базовом году]
+			VAR PriorSize = [Средний кредит в базовом году]
+			VAR CurrentSize = MAX('Годовые выдачи'[Средний кредит, руб])
+			VAR CurrentLoans = SUM('Годовые выдачи'[Число кредитов])
+			RETURN IF(NOT ISBLANK(PriorLoans), DIVIDE((CurrentLoans - PriorLoans) * (CurrentSize + PriorSize), 2000000000))
+		formatString: +#,0.0;-#,0.0;0.0
+		lineageTag: a99d939a-2f2c-47da-9fa3-97cdc3d3a621
+
+	measure 'Вклад среднего размера' =
+			VAR PriorLoans = [Кредитов в базовом году]
+			VAR PriorSize = [Средний кредит в базовом году]
+			VAR CurrentSize = MAX('Годовые выдачи'[Средний кредит, руб])
+			VAR CurrentLoans = SUM('Годовые выдачи'[Число кредитов])
+			RETURN IF(NOT ISBLANK(PriorLoans), DIVIDE((CurrentSize - PriorSize) * (CurrentLoans + PriorLoans), 2000000000))
+		formatString: +#,0.0;-#,0.0;0.0
+		lineageTag: 76b6ce6b-5394-4786-8ced-ada901cc3e90
+
+	measure 'Итог периода' =
+			VAR SelectedYear = [Год годового сравнения]
+			VAR CountEffect = CALCULATE([Вклад числа кредитов], REMOVEFILTERS('Годовые выдачи'), 'Годовые выдачи'[Год] = SelectedYear)
+			VAR SizeEffect = CALCULATE([Вклад среднего размера], REMOVEFILTERS('Годовые выдачи'), 'Годовые выдачи'[Год] = SelectedYear)
+			RETURN
+			    SWITCH(
+			        TRUE(),
+			        ISBLANK(SelectedYear), FORMAT(SUM('Годовые выдачи'[Число кредитов]), "#,0", "ru-RU") & " шт.",
+			        ABS(ABS(CountEffect) - ABS(SizeEffect)) < 0.00001, "Равные вклады",
+			        ABS(CountEffect) > ABS(SizeEffect), IF(CountEffect < 0, "Меньше кредитов", "Больше кредитов"),
+			        IF(SizeEffect < 0, "Меньше средняя сумма", "Больше средняя сумма")
+			    )
+		lineageTag: 0d0f0ad9-f3ac-4d0b-912d-e9638810b1ac
+
+	column Год
+		dataType: int64
+		formatString: 0
+		lineageTag: 4801e89c-385b-4ca7-8bb8-31d4763c9c5b
+		summarizeBy: sum
+		sourceColumn: year
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Метка года'
+		dataType: string
+		lineageTag: db5cbbdc-0ca4-4b94-9acf-03330c4839d9
+		summarizeBy: none
+		sourceColumn: year_label
+		sortByColumn: Год
+
+	column Месяцев
+		dataType: int64
+		isHidden
+		lineageTag: f1c4e6c2-60d9-4d7a-b896-00b44a4c02df
+		summarizeBy: sum
+		sourceColumn: months
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Число кредитов'
+		dataType: int64
+		isHidden
+		lineageTag: f1fe4918-0f7f-4bd9-8465-f63eb6bf3326
+		summarizeBy: sum
+		sourceColumn: loans
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Объём, млн'
+		dataType: int64
+		isHidden
+		lineageTag: aa16523d-9a68-459e-90e5-bf85826fd1be
+		summarizeBy: sum
+		sourceColumn: volume_mln
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Средний кредит, руб'
+		dataType: double
+		isHidden
+		lineageTag: 57e91627-adc1-433c-b4cc-e025ad461a86
+		summarizeBy: sum
+		sourceColumn: avg_loan_rub
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Последний месяц'
+		dataType: dateTime
+		isHidden
+		formatString: MMM yyyy
+		lineageTag: 6b589bf3-5882-4a56-84f6-6c672866ab52
+		summarizeBy: none
+		sourceColumn: last_month
+
+		variation Variation
+			isDefault
+			relationship: cb8a583c-8290-4b95-9e11-f236cba39d20
+			defaultHierarchy: LocalDateTable_deebb463-63cc-40e0-ad54-fa5f283f2cc1.'Иерархия дат'
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition 'Годовые выдачи' = m
+		mode: import
+		source =
+				let
+				    Raw = Csv.Document(File.Contents(MortgageDataFolder & "\mortgage_annual.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Raw, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"year", Int64.Type}, {"months", Int64.Type}, {"loans", Int64.Type}, {"volume_mln", Int64.Type}, {"avg_loan_rub", type number}, {"last_month", type date}}, "en-US"),
+				    Labels = Table.AddColumn(Typed, "year_label", each Text.From([year], "ru-RU") & (if [months] = 12 then "" else " (янв–" & Date.ToText([last_month], [Format="MMM", Culture="ru-RU"]) & ")"), type text)
+				in
+				    Labels
+
+	annotation PBI_ResultType = Table
+

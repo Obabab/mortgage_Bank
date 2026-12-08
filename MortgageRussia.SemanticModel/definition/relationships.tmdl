@@ -1,0 +1,10 @@
+relationship 22a3bd4f-9618-4bd4-be17-ef1eff5f05c9
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Ипотека.Месяц
+	toColumn: LocalDateTable_ce86c1eb-d948-4a06-b852-8e6eaa745599.Date
+
+relationship cb8a583c-8290-4b95-9e11-f236cba39d20
+	joinOnDateBehavior: datePartOnly
+	fromColumn: 'Годовые выдачи'.'Последний месяц'
+	toColumn: LocalDateTable_deebb463-63cc-40e0-ad54-fa5f283f2cc1.Date
+

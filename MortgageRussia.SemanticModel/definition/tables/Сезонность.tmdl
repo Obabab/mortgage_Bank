@@ -1,0 +1,77 @@
+table Сезонность
+	lineageTag: 4c751763-a2c5-42e9-8fb0-77f331b31538
+
+	measure 'Отличие от января' = DIVIDE(MAX('Сезонность'[Процент]), 100)
+		formatString: +0.0%;-0.0%;0.0%
+		lineageTag: 9f40895a-a6ef-457a-a7a3-244489a8c099
+
+	measure 'Сезонный ДИ снизу' = DIVIDE(MAX('Сезонность'[Низ]), 100)
+		formatString: +0.0%;-0.0%;0.0%
+		lineageTag: 356b9747-bc0d-4c7a-996e-65b894666d49
+
+	measure 'Сезонный ДИ сверху' = DIVIDE(MAX('Сезонность'[Верх]), 100)
+		formatString: +0.0%;-0.0%;0.0%
+		lineageTag: feb19051-b387-49b9-bbfe-28b1fe7adb8e
+
+	column Месяц
+		dataType: string
+		lineageTag: e2b686f0-988e-4e3a-91b8-6338f12217f8
+		summarizeBy: none
+		sourceColumn: month_name
+		sortByColumn: Порядок
+
+	column Порядок
+		dataType: int64
+		isHidden
+		lineageTag: 98f30a08-77a9-4ef5-9d08-f80e284fd4fc
+		summarizeBy: none
+		sourceColumn: calendar_month
+
+	column Процент
+		dataType: double
+		isHidden
+		lineageTag: 750b279b-3e1a-4040-8bbb-19b2f74c9890
+		summarizeBy: none
+		sourceColumn: percent
+
+	column Низ
+		dataType: double
+		isHidden
+		lineageTag: 36eafc83-768e-48be-b088-dbd521f66285
+		summarizeBy: none
+		sourceColumn: low
+
+	column Верх
+		dataType: double
+		isHidden
+		lineageTag: e2d15576-b392-4b38-8bd0-74a71fc7801b
+		summarizeBy: none
+		sourceColumn: high
+
+	column n
+		dataType: string
+		lineageTag: f475b117-8cc9-471b-a517-bcea2495e9e7
+		summarizeBy: none
+		sourceColumn: n
+
+		annotation SummarizationSetBy = Automatic
+
+	column p_value
+		dataType: string
+		lineageTag: 321b7a50-9deb-484c-97b7-34ca2142fb20
+		summarizeBy: none
+		sourceColumn: p_value
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Сезонность = m
+		mode: import
+		source =
+				let
+				    Raw = Csv.Document(File.Contents(MortgageDataFolder & "\seasonality.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Raw, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"month_name", type text}, {"calendar_month", Int64.Type}, {"percent", type number}, {"low", type number}, {"high", type number}}, "en-US"),
+				    Result = Typed
+				in
+				    Result
+

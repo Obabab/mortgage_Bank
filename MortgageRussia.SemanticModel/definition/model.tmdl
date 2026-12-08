@@ -1,0 +1,23 @@
+model Model
+	culture: ru-RU
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: ru-RU
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation PBI_QueryOrder = ["Ипотека","Сезонность","Оценки","Годовые выдачи","Периоды выдач","MortgageDataFolder"]
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table Ипотека
+ref table Сезонность
+ref table Оценки
+ref table DateTableTemplate_008fb54d-c9af-4049-8556-c7b85c059f50
+ref table LocalDateTable_ce86c1eb-d948-4a06-b852-8e6eaa745599
+ref table 'Годовые выдачи'
+ref table 'Периоды выдач'
+ref table LocalDateTable_deebb463-63cc-40e0-ad54-fa5f283f2cc1
+

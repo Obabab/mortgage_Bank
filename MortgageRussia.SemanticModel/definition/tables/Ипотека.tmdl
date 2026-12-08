@@ -1,0 +1,258 @@
+table Ипотека
+	lineageTag: 0ef6a900-aec3-4055-8588-e8f1923806ed
+
+	measure 'Последний месяц' = FORMAT(MAX('Ипотека'[Месяц]), "mmm yyyy", "ru-RU")
+		formatString: General
+		lineageTag: 511d2d33-6c85-48ce-a7fd-b36e8d44abb6
+
+	measure 'Выдачи, шт.' = SUM('Ипотека'[Число])
+		formatString: #,0
+		lineageTag: 67471a40-5b19-474f-8010-fb403f58f35d
+
+	measure 'Объём, млрд ₽' = DIVIDE(SUM('Ипотека'[Объём]), 1000)
+		formatString: #,0.0
+		lineageTag: 77468c65-18d6-44d8-8138-2a758c5689ba
+
+	measure 'Выдано за месяц' = CALCULATE([Выдачи, шт.], LASTDATE('Ипотека'[Месяц]))
+		formatString: #,0
+		lineageTag: f0d807e1-ad00-4a19-b207-096b9d3b994a
+
+	measure 'Объём за месяц, млрд ₽' = CALCULATE([Объём, млрд ₽], LASTDATE('Ипотека'[Месяц]))
+		formatString: #,0.0
+		lineageTag: 5adf223f-e123-4492-b75e-3fe1076f9fbe
+
+	measure 'Средний кредит, млн ₽' = DIVIDE(SUM('Ипотека'[Объём]), [Выдачи, шт.])
+		formatString: 0.00
+		lineageTag: 94447188-5990-42ea-9ed0-c30889e1762f
+
+	measure Ставка = DIVIDE(SUMX('Ипотека', 'Ипотека'[Ставка исходная] * 'Ипотека'[Объём]), 100 * SUM('Ипотека'[Объём]))
+		formatString: 0.00%
+		lineageTag: 609d799d-dff9-4bc8-9a35-2995b108878c
+
+	measure 'Срок, мес.' = DIVIDE(SUMX('Ипотека', 'Ипотека'[Месяцев] * 'Ипотека'[Объём]), SUM('Ипотека'[Объём]))
+		formatString: 0.0
+		lineageTag: 6f4a1d00-4793-45b8-a64d-e902f3720ed5
+
+	measure 'Расчётный платёж, ₽' = AVERAGE('Ипотека'[Платёж])
+		formatString: #,0
+		lineageTag: 271bf07f-2d87-4c9a-8d60-eee2acf2e722
+
+	measure 'Платёж за месяц, ₽' = CALCULATE([Расчётный платёж, ₽], LASTDATE('Ипотека'[Месяц]))
+		formatString: #,0
+		lineageTag: 3027c71d-653f-4acf-8f91-57394aef7ae1
+
+	measure 'Расчёт модели' = SUM('Ипотека'[Модель])
+		formatString: #,0
+		lineageTag: 6835292e-d062-4921-8824-c736be796715
+
+	measure 'Прежний тренд после июля' = SUM('Ипотека'[Прежний тренд])
+		formatString: #,0
+		lineageTag: 89019a47-3b0d-46a2-9a86-5a9945cdf7f2
+
+	measure 'Фактические выдачи' = [Выдачи, шт.]
+		formatString: #,0
+		lineageTag: 43c9972c-2c06-4dc5-9310-683fa8a78c4e
+
+	column Месяц
+		dataType: dateTime
+		formatString: MMM yyyy
+		lineageTag: 95d908d1-bd06-46ad-8a3c-181413507007
+		summarizeBy: none
+		sourceColumn: month
+
+		variation Variation
+			isDefault
+			relationship: 22a3bd4f-9618-4bd4-be17-ef1eff5f05c9
+			defaultHierarchy: LocalDateTable_ce86c1eb-d948-4a06-b852-8e6eaa745599.'Иерархия дат'
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Год
+		dataType: int64
+		formatString: 0
+		lineageTag: c9cb383b-118b-42b4-b5b3-1fc7b3d7d3a5
+		summarizeBy: sum
+		sourceColumn: year
+
+		annotation SummarizationSetBy = Automatic
+
+	column Число
+		dataType: int64
+		isHidden
+		lineageTag: 6049418e-1075-4492-8194-21a358826303
+		summarizeBy: sum
+		sourceColumn: loans
+
+		annotation SummarizationSetBy = Automatic
+
+	column Объём
+		dataType: double
+		isHidden
+		lineageTag: 83cc534b-1530-4d2a-95fb-70e7ffa714d8
+		summarizeBy: sum
+		sourceColumn: volume_mln
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Ставка исходная'
+		dataType: double
+		isHidden
+		lineageTag: 964b10ba-deda-4c78-9d9e-0d98b7cc8766
+		summarizeBy: sum
+		sourceColumn: rate_pct
+
+		annotation SummarizationSetBy = Automatic
+
+	column Месяцев
+		dataType: double
+		isHidden
+		lineageTag: bc315fe3-595f-484a-919e-59f0681a4f53
+		summarizeBy: sum
+		sourceColumn: term_months
+
+		annotation SummarizationSetBy = Automatic
+
+	column Платёж
+		dataType: double
+		isHidden
+		lineageTag: 7ad0ef29-8bf2-4d55-9ff7-83728122ee0e
+		summarizeBy: sum
+		sourceColumn: payment_rub
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Компонент числа'
+		dataType: double
+		isHidden
+		lineageTag: 9fea1868-6ff8-4b89-8610-ae370a36596d
+		summarizeBy: sum
+		sourceColumn: count_contribution_mln
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Компонент суммы'
+		dataType: double
+		isHidden
+		lineageTag: 5262f651-ebb5-45f4-85a7-6dcc44e94443
+		summarizeBy: sum
+		sourceColumn: size_contribution_mln
+
+		annotation SummarizationSetBy = Automatic
+
+	column Модель
+		dataType: double
+		isHidden
+		lineageTag: 780df0fa-53b8-4fa3-8663-0330c898454d
+		summarizeBy: sum
+		sourceColumn: fitted_loans
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Прежний тренд'
+		dataType: double
+		isHidden
+		lineageTag: f5e80472-df4f-41bf-a56a-3e04e1894bd5
+		summarizeBy: sum
+		sourceColumn: pretrend_loans
+
+		annotation SummarizationSetBy = Automatic
+
+	column report_date
+		dataType: string
+		lineageTag: ab06b5e4-cffd-47dc-87b0-418f2c2d1df6
+		summarizeBy: none
+		sourceColumn: report_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column balance_mln
+		dataType: string
+		lineageTag: d960a142-3929-4e66-b8b3-27a45e0900af
+		summarizeBy: none
+		sourceColumn: balance_mln
+
+		annotation SummarizationSetBy = Automatic
+
+	column overdue_mln
+		dataType: string
+		lineageTag: 3faa0968-39ce-48d1-aa26-5b45988899bd
+		summarizeBy: none
+		sourceColumn: overdue_mln
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_loan_rub
+		dataType: string
+		lineageTag: 6a971049-8b66-4836-8cb8-d9d5238da40c
+		summarizeBy: none
+		sourceColumn: avg_loan_rub
+
+		annotation SummarizationSetBy = Automatic
+
+	column overdue_share
+		dataType: string
+		lineageTag: b64738eb-1a60-4b15-b877-e34f50d88b05
+		summarizeBy: none
+		sourceColumn: overdue_share
+
+		annotation SummarizationSetBy = Automatic
+
+	column loans_prior
+		dataType: string
+		lineageTag: 0276e25a-0438-42c2-9ab6-4edb48af5735
+		summarizeBy: none
+		sourceColumn: loans_prior
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_loan_rub_prior
+		dataType: string
+		lineageTag: 50db0229-a154-4962-bcec-56e66d35e17e
+		summarizeBy: none
+		sourceColumn: avg_loan_rub_prior
+
+		annotation SummarizationSetBy = Automatic
+
+	column volume_mln_prior
+		dataType: string
+		lineageTag: 5678ef79-7804-42fd-94d3-9ef44537ec81
+		summarizeBy: none
+		sourceColumn: volume_mln_prior
+
+		annotation SummarizationSetBy = Automatic
+
+	column payment_rub_prior
+		dataType: string
+		lineageTag: 112cb855-d6d2-46a0-b0d5-4ec007a837ac
+		summarizeBy: none
+		sourceColumn: payment_rub_prior
+
+		annotation SummarizationSetBy = Automatic
+
+	column volume_yoy
+		dataType: string
+		lineageTag: 04b57b3d-c752-4bd3-a2a6-342dc898a651
+		summarizeBy: none
+		sourceColumn: volume_yoy
+
+		annotation SummarizationSetBy = Automatic
+
+	column payment_yoy
+		dataType: string
+		lineageTag: 5c9f6cb4-9ed2-4ddb-9889-b341244340c8
+		summarizeBy: none
+		sourceColumn: payment_yoy
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Ипотека = m
+		mode: import
+		source =
+				let
+				    Raw = Csv.Document(File.Contents(MortgageDataFolder & "\mortgage_metrics.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Raw, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"month", type date}, {"loans", Int64.Type}, {"volume_mln", type number}, {"rate_pct", type number}, {"term_months", type number}, {"payment_rub", type number}, {"count_contribution_mln", type number}, {"size_contribution_mln", type number}, {"fitted_loans", type number}, {"pretrend_loans", type number}}, "en-US"),
+				    Result = Table.AddColumn(Typed, "year", each Date.Year([month]), Int64.Type)
+				in
+				    Result
+

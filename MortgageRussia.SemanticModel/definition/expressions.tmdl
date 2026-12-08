@@ -1,0 +1,5 @@
+expression MortgageDataFolder = "D:\Pandasss\mortgage-russia\data" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 2ed342c3-982b-421b-8d49-66b2c597762c
+
+	annotation PBI_ResultType = Text
+

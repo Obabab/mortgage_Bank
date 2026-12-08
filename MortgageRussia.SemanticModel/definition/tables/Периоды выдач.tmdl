@@ -1,0 +1,36 @@
+table 'Периоды выдач'
+	lineageTag: 4370aa60-9f3b-4b77-8ae3-8a1e4d6ab77b
+
+	column Ключ
+		dataType: int64
+		isHidden
+		lineageTag: 45010707-995c-483f-b67c-ee5713e16a23
+		summarizeBy: none
+		sourceColumn: period_key
+
+	column Период
+		dataType: string
+		lineageTag: 6e9c51e6-5e44-4f97-96c3-a16628ce0386
+		summarizeBy: none
+		sourceColumn: period_label
+		sortByColumn: Порядок
+
+	column Порядок
+		dataType: int64
+		isHidden
+		lineageTag: 0a012adf-a14d-42d9-a024-aacd4265595f
+		summarizeBy: none
+		sourceColumn: period_order
+
+	partition 'Периоды выдач' = m
+		mode: import
+		source =
+				let
+				    CompleteYears = Table.Column(Table.SelectRows(#"Годовые выдачи", each [months] = 12), "year"),
+				    Comparable = List.Select(CompleteYears, each List.Contains(CompleteYears, _ - 1)),
+				    YearRows = List.Transform(Comparable, each {_, Text.From(_, "ru-RU"), 10000 - _}),
+				    PeriodRows = {{-2, "Весь период", 0}} & YearRows,
+				    Choices = #table(type table [period_key = Int64.Type, period_label = text, period_order = Int64.Type], PeriodRows)
+				in
+				    Choices
+

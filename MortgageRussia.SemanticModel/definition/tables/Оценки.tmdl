@@ -1,0 +1,58 @@
+table Оценки
+	lineageTag: 303ce5f1-1b61-404b-aa7f-84cf859ce76a
+
+	measure Изменение = DIVIDE(SELECTEDVALUE('Оценки'[Процент]), 100)
+		formatString: +0.0%;-0.0%;0.0%
+		lineageTag: 21ed9131-c6c5-4cc0-8518-21af95ecf40a
+
+	measure 'Нижняя 95%' = DIVIDE(SELECTEDVALUE('Оценки'[Низ]), 100)
+		formatString: +0.0%;-0.0%;0.0%
+		lineageTag: a9dd4570-2a7a-4760-9b7c-4fbab3c0f268
+
+	measure 'Верхняя 95%' = DIVIDE(SELECTEDVALUE('Оценки'[Верх]), 100)
+		formatString: +0.0%;-0.0%;0.0%
+		lineageTag: af7b6010-12e2-451b-a578-a3c6f6821908
+
+	column 'Оценка модели'
+		dataType: string
+		lineageTag: e5b2c0e9-44ca-4a11-ae43-e664b6ecbad1
+		summarizeBy: none
+		sourceColumn: label
+
+	column Процент
+		dataType: double
+		isHidden
+		lineageTag: 4ab3f38d-26e6-45a2-8544-c3e8f2caa862
+		summarizeBy: none
+		sourceColumn: estimate
+
+	column Низ
+		dataType: double
+		isHidden
+		lineageTag: 47ee883b-92ed-4ebc-97f1-a4d30da10a7a
+		summarizeBy: none
+		sourceColumn: low
+
+	column Верх
+		dataType: double
+		isHidden
+		lineageTag: 1278b9b6-5f66-4016-8e1b-b03a494a8f5e
+		summarizeBy: none
+		sourceColumn: high
+
+	partition Оценки = m
+		mode: import
+		source =
+				let
+				    Source = Json.Document(File.Contents(MortgageDataFolder & "\statistics.json")),
+				    Rate = Source[lagged_rate],
+				    Level = Source[reform_level],
+				    Trend = Source[reform_monthly_trend_change],
+				    Result = #table(type table [label=text, estimate=number, low=number, high=number], {
+				        {"Ставка +1 п.п. за месяц до выдач", Rate[percent], Rate[low], Rate[high]},
+				        {"Уровень выдач после 1 июля 2024", Level[percent], Level[low], Level[high]},
+				        {"Изменение месячного тренда", Trend[percent], Trend[low], Trend[high]}
+				    })
+				in
+				    Result
+
